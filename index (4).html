@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STARLIGHT CINEMA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09090d;color:#fff;font-family:Arial,sans-serif}
+header{background:#111;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #c49a42;flex-wrap:wrap;gap:12px}
+.logo{font-size:23px;font-weight:bold;color:#e8c36b}nav a{color:#fff;text-decoration:none;margin:0 8px;font-size:14px}
+.hero{padding:65px 7%;background:linear-gradient(90deg,#09090d,#241629,#09090d);text-align:center}
+.hero h1{font-size:40px;color:#e8c36b;margin:0 0 12px}.hero p{color:#ddd}
+button{background:#c49a42;color:#111;border:0;padding:12px 18px;border-radius:6px;font-weight:bold;cursor:pointer}
+button:hover{background:#f1d48a}section{padding:35px 5%}h2{color:#e8c36b}
+input,select{padding:12px;border-radius:6px;border:1px solid #555;background:#19191f;color:white;width:100%}
+#search{margin:12px 0}.filters{max-width:260px;margin-bottom:16px}
+.movies{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:18px}
+.movie{background:#17171d;border-radius:10px;overflow:hidden}.movie img{width:100%;height:230px;object-fit:cover;background:#222}
+.movie-info{padding:12px}.movie h3{font-size:16px;margin:5px 0}.movie p{font-size:12px;color:#bbb}.movie button{width:100%;margin-top:8px}
+.panel{background:#17171d;padding:20px;border-radius:12px;margin-top:15px}
+.booking-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.booking-grid label{font-size:13px;color:#ddd}.booking-grid input,.booking-grid select{margin-top:6px}
+.screen{background:linear-gradient(90deg,transparent,#e8c36b,transparent);height:5px;margin:25px 10px 35px;border-radius:50%}
+.seats{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;max-width:440px;margin:auto}
+.seat{padding:10px 0;text-align:center;background:#267b54;color:white;border-radius:5px;font-size:12px;cursor:pointer}
+.seat.selected{background:#e8c36b;color:#111}.seat.booked{background:#9a3535;cursor:not-allowed}
+.legend{display:flex;gap:15px;justify-content:center;flex-wrap:wrap;font-size:12px;margin:15px}
+.dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+#ticket{display:none;border:2px dashed #e8c36b;padding:20px;margin-top:20px;border-radius:10px}
+footer{text-align:center;padding:25px;background:#111;color:#aaa;font-size:12px}
+@media(max-width:600px){header{justify-content:center;text-align:center}nav{width:100%}.hero h1{font-size:29px}}
+@media print{header,nav,.hero,section:not(#booking),#booking>h2,#booking>.panel>button{display:none!important}body{background:white;color:black}#ticket{display:block!important;color:black}}
+</style>
+</head>
+<body>
+<header><div class="logo">✦ STARLIGHT CINEMA</div><nav><a href="#home">Home</a><a href="#movies">Movies</a><a href="#booking">Booking</a><a href="#mybookings">My Bookings</a></nav></header>
+<div class="hero" id="home"><h1>YOUR MOVIE. YOUR MOMENT.</h1><p>Experience the magic of cinema at STARLIGHT CINEMA.</p><button onclick="document.getElementById('movies').scrollIntoView()">EXPLORE MOVIES</button></div>
+<section id="movies"><h2>NOW SHOWING</h2><input id="search" placeholder="Search movies..." oninput="renderMovies()"><div class="filters"><select id="genre" onchange="renderMovies()"><option value="All">All Genres</option><option>Adventure</option><option>Action</option><option>Comedy</option><option>Fantasy</option><option>Horror</option><option>Drama</option><option>Mystery</option><option>Animation</option></select></div><div class="movies" id="movieList"></div></section>
+<section id="booking"><h2>BOOK YOUR TICKETS</h2><div class="panel">
+<div class="booking-grid">
+<label>Movie<select id="movieSelect" onchange="resetSeats()"></select></label>
+<label>Date<input type="date" id="date"></label>
+<label>Showtime<select id="time"><option>10:00 AM</option><option>1:00 PM</option><option>4:00 PM</option><option>7:00 PM</option><option>10:00 PM</option></select></label>
+<label>Cinema Hall<select id="hall"><option value="15">Hall 1 - Standard (RM15)</option><option value="15">Hall 2 - Standard (RM15)</option><option value="20">Hall 3 - Premium (RM20)</option><option value="20">Hall 4 - Premium (RM20)</option><option value="25">Hall 5 - Luxury (RM25)</option><option value="35">Hall 6 - VIP (RM35)</option></select></label>
+</div>
+<h3 style="text-align:center;margin-top:30px">SELECT YOUR SEATS</h3><div class="screen"></div><div class="seats" id="seatMap"></div>
+<div class="legend"><span><i class="dot" style="background:#267b54"></i> Available</span><span><i class="dot" style="background:#e8c36b"></i> Selected</span><span><i class="dot" style="background:#9a3535"></i> Booked</span></div>
+<p id="seatCount">Selected seats: 0</p><h3 id="total">Total: RM0</h3>
+<div class="booking-grid"><label>Your Name<input id="customer" placeholder="Use a sample name"></label><label>Email (optional)<input id="email" type="email" placeholder="Optional"></label></div>
+<br><button onclick="confirmBooking()">CONFIRM BOOKING</button><div id="ticket"></div>
+</div></section>
+<section id="mybookings"><h2>MY BOOKINGS</h2><div id="bookingList" class="panel">No bookings yet.</div></section>
+<footer><p>✦ STARLIGHT CINEMA ✦</p><p>Fictional cinema simulation. No real tickets or payments.</p></footer>
+<script>
+const movies=[
+["The Last Kingdom","Adventure","2h 10m","https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=500"],
+["Shadow Hunter","Action","1h 55m","https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=500"],
+["The Magic Forest","Fantasy","2h 05m","https://images.unsplash.com/photo-1448375240586-882707db888b?w=500"],
+["Midnight Secret","Mystery","1h 50m","https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=500"],
+["The Haunted House","Horror","1h 45m","https://images.unsplash.com/photo-1518709594023-6eab9bab7b23?w=500"],
+["Ocean Dreams","Drama","2h 00m","https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=500"],
+["Lost in Space","Adventure","2h 15m","https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=500"],
+["The Golden City","Fantasy","2h 20m","https://images.unsplash.com/photo-1511818966892-d7d671e672a2?w=500"],
+["Funny Neighbours","Comedy","1h 35m","https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=500"],
+["Dark Corridor","Horror","1h 40m","https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=500"],
+["The Great Journey","Adventure","2h 05m","https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=500"],
+["City of Dreams","Drama","1h 55m","https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=500"],
+["Robot Friends","Animation","1h 30m","https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=500"],
+["The Secret Island","Mystery","1h 50m","https://images.unsplash.com/photo-1500375592092-40eb2168fd21?w=500"],
+["Warrior's Path","Action","2h 10m","https://images.unsplash.com/photo-1511497584788-876760111969?w=500"],
+["A Beautiful Life","Drama","1h 45m","https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=500"]
+];
+let selected=[];
+let bookings=JSON.parse(localStorage.getItem("starlightBookings")||"[]");
+function renderMovies(){
+ const q=document.getElementById("search").value.toLowerCase(),g=document.getElementById("genre").value;
+ document.getElementById("movieList").innerHTML=movies.filter(m=>m[0].toLowerCase().includes(q)&&(g==="All"||m[1]===g)).map(m=>`<div class="movie"><img src="${m[3]}" alt="${m[0]}"><div class="movie-info"><h3>${m[0]}</h3><p>${m[1]} · ${m[2]}</p><button onclick="chooseMovie('${m[0]}')">BOOK TICKET</button></div></div>`).join("");
+}
+function fillMovies(){document.getElementById("movieSelect").innerHTML=movies.map(m=>`<option>${m[0]}</option>`).join("")}
+function chooseMovie(n){document.getElementById("movieSelect").value=n;resetSeats();document.getElementById("booking").scrollIntoView()}
+function keyForBooking(){return [document.getElementById("movieSelect").value,document.getElementById("date").value,document.getElementById("time").value,document.getElementById("hall").selectedIndex].join("|")}
+function updatePrice(){document.getElementById("total").textContent="Total: RM"+(selected.length*Number(document.getElementById("hall").value))}
+function renderSeats(){
+ const map=document.getElementById("seatMap");map.innerHTML="";
+ for(let i=1;i<=48;i++){let s="S"+i,booked=bookings.some(b=>b.key===keyForBooking()&&b.seats.includes(s)),d=document.createElement("div");d.className="seat"+(selected.includes(s)?" selected":"")+(booked?" booked":"");d.textContent=s;
+ if(!booked)d.onclick=()=>{if(selected.includes(s))selected=selected.filter(x=>x!==s);else if(selected.length<8)selected.push(s);else alert("Maximum 8 seats per booking.");renderSeats();updatePrice();document.getElementById("seatCount").textContent="Selected seats: "+selected.length};map.appendChild(d)}
+}
+function resetSeats(){selected=[];renderSeats();updatePrice();document.getElementById("seatCount").textContent="Selected seats: 0"}
+function confirmBooking(){
+ const name=document.getElementById("customer").value.trim(),date=document.getElementById("date").value;
+ if(!name||!date||selected.length===0){alert("Please enter a sample name, choose a date and select seats.");return}
+ if(date<new Date().toISOString().slice(0,10)){alert("Please choose today or a future date.");return}
+ const key=keyForBooking();if(bookings.some(b=>b.key===key&&b.seats.some(s=>selected.includes(s)))){alert("A selected seat is already booked. Please choose again.");renderSeats();return}
+ const b={id:"SC"+Date.now(),key,name,movie:document.getElementById("movieSelect").value,date,time:document.getElementById("time").value,hall:document.getElementById("hall").selectedOptions[0].text,seats:[...selected],total:selected.length*Number(document.getElementById("hall").value)};
+ bookings.push(b);localStorage.setItem("starlightBookings",JSON.stringify(bookings));
+ const t=document.getElementById("ticket");t.style.display="block";t.innerHTML=`<h2>✦ BOOKING CONFIRMED</h2><p>STARLIGHT CINEMA DIGITAL TICKET</p><p>Booking ID: ${b.id}</p><p>Name: ${b.name}</p><p>Movie: ${b.movie}</p><p>Date: ${b.date}</p><p>Time: ${b.time}</p><p>Hall: ${b.hall}</p><p>Seats: ${b.seats.join(", ")}</p><h3>Total: RM${b.total}</h3><p><b>SIMULATION TICKET — NO PAYMENT REQUIRED</b></p><button onclick="window.print()">PRINT TICKET</button>`;
+ selected=[];renderSeats();updatePrice();document.getElementById("seatCount").textContent="Selected seats: 0";renderBookings();t.scrollIntoView();
+}
+function renderBookings(){const el=document.getElementById("bookingList");if(!bookings.length){el.textContent="No bookings yet.";return}el.innerHTML=bookings.map(b=>`<div style="border-bottom:1px solid #555;padding:12px"><b>${b.movie}</b><p>${b.date} · ${b.time}</p><p>${b.hall}</p><p>Seats: ${b.seats.join(", ")}</p><p>RM${b.total} · ${b.id}</p></div>`).join("")}
+const today=new Date().toISOString().slice(0,10);document.getElementById("date").min=today;document.getElementById("date").value=today;
+["date","time","hall"].forEach(id=>document.getElementById(id).addEventListener("change",resetSeats));
+fillMovies();renderMovies();renderSeats();updatePrice();renderBookings();
+</script>
+</body>
+</html>
